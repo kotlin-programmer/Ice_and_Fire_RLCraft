@@ -79,8 +79,10 @@ import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 
 import static net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom;
 
@@ -226,15 +228,31 @@ public class EventLiving {
 
 	@SubscribeEvent
 	public void onLivingAttacked(LivingAttackEvent event) {
-		EntityLivingBase entity = event.getEntityLiving();
-		if (event.getSource().getTrueSource() != null) {
-			Entity attacker = event.getSource().getTrueSource();
-			if (isAnimaniaChicken(entity) && attacker instanceof EntityLivingBase) {
-				signalChickenAlarm(entity, (EntityLivingBase) attacker);
+		EntityLivingBase target = event.getEntityLiving();
+		Entity attacker = event.getSource().getTrueSource();
+		if (attacker instanceof EntityLivingBase) {
+			if (isAnimaniaChicken(target)) {
+				alertNearby(target, (EntityLivingBase) attacker, EntityCockatrice.class, IceAndFireConfig.ENTITY_SETTINGS.cockatriceChickenSearchLength, null);
 			}
-			if (DragonUtils.isVillager(entity) && attacker instanceof EntityLivingBase){
-				signalAmphithereAlarm(entity, (EntityLivingBase) attacker);
+			if (DragonUtils.isVillager(target)){
+				alertNearby(target, (EntityLivingBase) attacker, EntityAmphithere.class, IceAndFireConfig.ENTITY_SETTINGS.amphithereVillagerSearchLength, null);
 			}
+		}
+	}
+
+	private static <T extends EntityLiving> void alertNearby(EntityLivingBase target, EntityLivingBase attacker, Class<? extends T> type, double range, @Nullable Predicate<? super T> predicate) {
+		if (attacker instanceof EntityPlayer && ((EntityPlayer) attacker).isCreative()) {
+			return;
+		}
+		if (type.isInstance(attacker)) {
+			return;
+		}
+		List<T> list = target.world.getEntitiesWithinAABB(type, target.getEntityBoundingBox().grow(range), other -> !DragonUtils.hasSameOwner(other, attacker) && (predicate == null || predicate.test(other)));
+		if (list.isEmpty()) {
+			return;
+		}
+		for (T other : list) {
+			other.setAttackTarget(attacker);
 		}
 	}
 
@@ -284,68 +302,10 @@ public class EventLiving {
 		}
 	}
 
-	private static void signalChickenAlarm(EntityLivingBase chicken, EntityLivingBase attacker){
-		float d0 = IceAndFireConfig.ENTITY_SETTINGS.cockatriceChickenSearchLength;
-		List<Entity> list = chicken.world.getEntitiesWithinAABB(EntityCockatrice.class, (new AxisAlignedBB(chicken.posX, chicken.posY, chicken.posZ, chicken.posX + 1.0D, chicken.posY + 1.0D, chicken.posZ + 1.0D)).grow(d0, 10.0D, d0));
-		list.sort(new EntityAINearestAttackableTarget.Sorter(attacker));
-		if (!list.isEmpty()) {
-			for (Entity entity : list) {
-				if (entity instanceof EntityCockatrice && !(attacker instanceof EntityCockatrice)) {
-					EntityCockatrice cockatrice = (EntityCockatrice) entity;
-					if (!DragonUtils.hasSameOwner(cockatrice, attacker)) {
-						if (attacker instanceof EntityPlayer) {
-							EntityPlayer player = (EntityPlayer) attacker;
-							if (!player.isCreative() && !cockatrice.isOwner(player)) {
-								cockatrice.setAttackTarget(player);
-							}
-						} else {
-							cockatrice.setAttackTarget(attacker);
-						}
-					}
-				}
-			}
-		}
-	}
-
-	private static void signalAmphithereAlarm(EntityLivingBase villager, EntityLivingBase attacker){
-		float d0 = (float)IceAndFireConfig.ENTITY_SETTINGS.amphithereVillagerSearchLength;
-		List<Entity> list = villager.world.getEntitiesWithinAABB(EntityAmphithere.class, (new AxisAlignedBB(villager.posX - 1.0D, villager.posY - 1.0D, villager.posZ - 1.0D, villager.posX + 1.0D, villager.posY + 1.0D, villager.posZ + 1.0D)).grow(d0, d0, d0));
-		list.sort(new EntityAINearestAttackableTarget.Sorter(attacker));
-		if (!list.isEmpty()) {
-			for (Entity entity : list) {
-				if (entity instanceof EntityAmphithere && !(attacker instanceof EntityAmphithere)) {
-					EntityAmphithere amphithere = (EntityAmphithere) entity;
-					if (!DragonUtils.hasSameOwner(amphithere, attacker)) {
-						if (attacker instanceof EntityPlayer) {
-							EntityPlayer player = (EntityPlayer) attacker;
-							if (!player.isCreative() && !amphithere.isOwner(player)) {
-								amphithere.setAttackTarget(player);
-							}
-						} else {
-							amphithere.setAttackTarget(attacker);
-						}
-					}
-				}
-			}
-		}
-	}
-
 	@SubscribeEvent
 	public void onPlayerAttack(AttackEntityEvent event) {
 		if (event.getTarget() != null && isAnimaniaSheep(event.getTarget())) {
-			float dist = IceAndFireConfig.ENTITY_SETTINGS.cyclopesSheepSearchLength;
-			List<Entity> list = event.getTarget().world.getEntitiesWithinAABBExcludingEntity(event.getEntityPlayer(), event.getEntityPlayer().getEntityBoundingBox().expand(dist, dist, dist));
-			list.sort(new EntityAINearestAttackableTarget.Sorter(event.getEntityPlayer()));
-			if (!list.isEmpty()) {
-				for (Entity entity : list) {
-					if (entity instanceof EntityCyclops) {
-						EntityCyclops cyclops = (EntityCyclops) entity;
-						if (!cyclops.isBlinded() && !event.getEntityPlayer().capabilities.isCreativeMode) {
-							cyclops.setAttackTarget(event.getEntityPlayer());
-						}
-					}
-				}
-			}
+			alertNearby((EntityLivingBase) event.getTarget(), event.getEntityPlayer(), EntityCyclops.class, IceAndFireConfig.ENTITY_SETTINGS.cyclopesSheepSearchLength, ((Predicate<EntityCyclops>) EntityCyclops::isBlinded).negate());
 		}
 		if (event.getTarget() instanceof EntityLiving && event.getTarget().isEntityAlive()) {
 			boolean stonePlayer = event.getTarget() instanceof EntityStoneStatue;
