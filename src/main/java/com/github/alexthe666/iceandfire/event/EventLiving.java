@@ -644,25 +644,22 @@ public class EventLiving {
 
 	public static boolean isAnimaniaSheep(Entity entity) {
 		String className = entity.getClass().getName();
-		return className.contains("sheep") || entity instanceof EntitySheep;
+		return className.contains("Sheep");
 	}
 
 	public static boolean isAnimaniaChicken(Entity entity) {
 		String className = entity.getClass().getName();
-		return (className.contains("chicken") || entity instanceof EntityChicken) && entity instanceof EntityLiving && !entity.isCreatureType(EnumCreatureType.MONSTER, false);
+		return className.contains("Chicken");
 	}
 
 	public static boolean isAnimaniaFerret(Entity entity) {
 		String className = entity.getClass().getName();
-		return className.contains("ferret") || className.contains("polecat");
+		return className.contains("Ferret");
 	}
 
 	public static boolean isQuarkCrab(Entity entity) {
-		if (entity == null) {
-			return false;
-		}
-		String className = entity.getClass().getSimpleName();
-		return "EntityCrab".equals(className);
+		String className = entity.getClass().getName();
+		return className.contains("Crab");
 	}
 
 	@SubscribeEvent

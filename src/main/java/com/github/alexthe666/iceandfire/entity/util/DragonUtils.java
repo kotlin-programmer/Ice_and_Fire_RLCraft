@@ -244,37 +244,45 @@ public class DragonUtils {
 		return target.getPosition();
 	}
 
-	public static boolean canTameDragonAttack(EntityTameable dragon, Entity entity){
-		String className = entity.getClass().getSimpleName();
-		if(className.contains("VillagerMCA") || className.contains("MillVillager") || className.contains("Citizen")){
-			return false;
-		}
-		if(entity instanceof EntityVillager || entity instanceof EntityGolem || entity instanceof EntityPlayer){
-			return false;
-		}
-		if(entity instanceof EntityTameable){
-			return !((EntityTameable) entity).isTamed();
-		}
-		return true;
+	public static boolean canTameDragonAttack(EntityTameable dragon, Entity entity) {
+		if (entity instanceof EntityPlayer) return false;
+		if (entity instanceof EntityGolem) return false;
+		if (entity instanceof EntityTameable) return !((EntityTameable) entity).isTamed();
+		return !isVillager(entity);
 	}
 
-	public static boolean isVillager(Entity entity){
-		String className = entity.getClass().getSimpleName();
-		return entity instanceof INpc || className.contains("VillagerMCA") || className.contains("MillVillager") || className.contains("Citizen");
+	public static boolean isVillager(Entity entity) {
+		if (entity instanceof INpc) return true;
+		String className = entity.getClass().getName();
+		return className.contains("VillagerMCA")
+				|| className.contains("MillVillager")
+				|| className.contains("Citizen");
 	}
 
-	public static boolean isAnimaniaMob(Entity entity){
-		String className = entity.getClass().getCanonicalName().toLowerCase();
-		return className.contains("animania");
+	public static boolean isAnimaniaMob(Entity entity) {
+		return entity.getClass().getName().contains("animania");
 	}
 
-	public static boolean isLivestock(Entity entity){
-		String className = entity.getClass().getSimpleName();
-		return entity instanceof EntityCow || entity instanceof EntitySheep || entity instanceof EntityPig || entity instanceof EntityChicken
-				|| entity instanceof EntityRabbit || entity instanceof AbstractHorse
-				|| className.contains("Cow") || className.contains("Sheep") || className.contains("Pig") || className.contains("Chicken")
-				|| className.contains("Rabbit") || className.contains("Peacock") || className.contains("Goat") || className.contains("Ferret")
-				|| className.contains("Hedgehog") || className.contains("Peahen") || className.contains("Peafowl") || className.contains("Sow")
+	public static boolean isLivestock(Entity entity) {
+		if (entity instanceof EntityCow) return true;
+		if (entity instanceof EntitySheep) return true;
+		if (entity instanceof EntityPig) return true;
+		if (entity instanceof EntityChicken) return true;
+		if (entity instanceof EntityRabbit) return true;
+		if (entity instanceof AbstractHorse) return true;
+		String className = entity.getClass().getName();
+		return className.contains("Cow")
+				|| className.contains("Sheep")
+				|| className.contains("Pig")
+				|| className.contains("Chicken")
+				|| className.contains("Rabbit")
+				|| className.contains("Peacock")
+				|| className.contains("Goat")
+				|| className.contains("Ferret")
+				|| className.contains("Hedgehog")
+				|| className.contains("Peahen")
+				|| className.contains("Peafowl")
+				|| className.contains("Sow")
 				|| className.contains("Hog");
 	}
 
@@ -313,15 +321,21 @@ public class DragonUtils {
 	}
 
 	public static boolean hasSameOwner(Entity entity1, Entity entity2) {
-		if (!(entity1 instanceof IEntityOwnable && entity2 instanceof IEntityOwnable)) {
-			return false;
+		return getOwnerRecursive(entity1) == getOwnerRecursive(entity2);
+	}
+
+	private static Entity getOwnerRecursive(Entity entity) {
+		while (true) {
+			if (!(entity instanceof IEntityOwnable)) {
+				break;
+			}
+			Entity owner = ((IEntityOwnable) entity).getOwner();
+			if (owner == null) {
+				break;
+			}
+			entity = owner;
 		}
-		Entity owner = ((IEntityOwnable) entity1).getOwner();
-		Entity owner2 = ((IEntityOwnable) entity2).getOwner();
-		if (owner == null || owner2 == null) {
-			return false;
-		}
-		return owner.equals(owner2);
+		return entity;
 	}
 
 	public static boolean isDragonRider(EntityDragonBase dragon, Entity entity) {
