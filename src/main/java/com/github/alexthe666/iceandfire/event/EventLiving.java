@@ -284,19 +284,6 @@ public class EventLiving {
 		}
 	}
 
-	@SubscribeEvent
-	public void onLivingSetTarget(LivingSetAttackTargetEvent event) {
-		if (event.getTarget() != null) {
-			EntityLivingBase attacker = event.getEntityLiving();
-			if (isAnimaniaChicken(event.getTarget())) {
-				signalChickenAlarm(event.getTarget(), attacker);
-			}
-			if(DragonUtils.isVillager(event.getTarget())){
-				signalAmphithereAlarm(event.getTarget(), attacker);
-			}
-		}
-	}
-
 	private static void signalChickenAlarm(EntityLivingBase chicken, EntityLivingBase attacker){
 		float d0 = IceAndFireConfig.ENTITY_SETTINGS.cockatriceChickenSearchLength;
 		List<Entity> list = chicken.world.getEntitiesWithinAABB(EntityCockatrice.class, (new AxisAlignedBB(chicken.posX, chicken.posY, chicken.posZ, chicken.posX + 1.0D, chicken.posY + 1.0D, chicken.posZ + 1.0D)).grow(d0, 10.0D, d0));
